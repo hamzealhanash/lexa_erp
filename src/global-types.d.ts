@@ -71,6 +71,8 @@ export interface UserSettings {
     username: string
     theme: 'light' | 'dark'
     language: Language
+    lastSeenVersion?: string
+    pendingChangelog?: string
 }
 
 export type SettingsContextType = {
@@ -185,34 +187,46 @@ declare global {
             getCompanySales: (dateFilterType: string) => Promise<ViewCompanySale[]>;
             getItemSales: (startDate: string, endDate: string) => Promise<ViewItemSale[]>;
             // Bills
-            createBill: (bill: bill) => Promise<string>;
-            createPurchases: (purchases: purchase[]) => Promise<string>;
+            createBill: (bill: bill) => Promise<number | string>;
+            createPurchases: (purchases: purchase[]) => Promise<void | string>;
+            getPerchesByBillId: (id: number) => Promise<purchase[]>;
             getAllBills: () => Promise<bill[]>;
+            getAllUnpaidBills: () => Promise<bill[]>;
             // Collections
-            addCollection: (collection: collection) => Promise<string>;
+            addCollection: (collection: collection) => Promise<number | string>;
             getAllCollections: () => Promise<collection[]>;
             // Companies & Contracts (Catalog)
-            createCompany: (company: company) => Promise<string>;
+            createCompany: (company: company) => Promise<number | string>;
             getAllCompanies: () => Promise<company[]>;
             deleteCompany: (id: number) => Promise<boolean>;
             getAllContracts: () => Promise<contract[]>;
-            createContract: (contract: contract) => Promise<string>;
+            createContract: (contract: contract) => Promise<number | string>;
             // Settings
             getSettings: () => Promise<UserSettings>;
-            setSetting: (key: string, value: any) => Promise<boolean>;
+            setSetting: (key: string, value: unknown) => Promise<boolean>;
             chooseAndSaveProfilePicture: () => Promise<string | null>;
             getAppVersion: () => Promise<string>;
             // Updates
             checkForUpdates: () => Promise<UpdateStatus>;
             downloadUpdate: () => Promise<UpdateStatus>;
             installUpdate: () => void;
-            onUpdateDownloadProgress: (callback: (progress: { percent: number; transferred: number; total: number }) => void) => void;
+            onUpdateDownloadProgress: (callback: (progress: { percent: number; transferred: number; total: number }) => void) => () => void;
             // Shortcuts
-            onTabChange: (callback: (tab: string) => void) => void;
+            onTabChange: (callback: (tab: string) => void) => () => void;
             // Dev
-            injectSampleData: () => Promise<void>;
+            injectSampleData?: () => Promise<void>;
             // Print
-            printBill: (bill: bill) => Promise<{ success: boolean; error?: string }>;
+            printBill: (data: { bill: bill; perches: purchase[] }) => Promise<{ success: boolean; error?: string }>;
+            //Backups
+            exportDatabase: () => Promise<boolean>;
+            importDatabase: () => Promise<boolean>;
+            getDatabaseSize: () => Promise<string>
+            resetData: () => Promise<string>
         };
     }
+}
+
+export type prinData = {
+    bill: bill;
+    perches: purchase[];
 }

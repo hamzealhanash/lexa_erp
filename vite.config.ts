@@ -1,82 +1,61 @@
 import path from 'path'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import { fileURLToPath } from 'url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import electron from 'vite-plugin-electron/simple'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const host = process.env.TAURI_DEV_HOST
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+export default defineConfig(() => {
   return {
-  plugins: [
-    electron({
-      main: {
-        entry: 'src/electron/main.ts',
-        vite: {
-          define: {
-            'process.env.GITHUB_TOKEN': JSON.stringify(env.VITE_GITHUB_READ_TOKEN),
-          },
-          build: {
-            outDir: 'dist/electron',
-            rollupOptions: {
-              external: [
-                'better-sqlite3-multiple-ciphers',
-                'electron-store',
-                'electron-updater',
-                'electron-pos-printer'
-              ],
-              output: {
-                preserveModules: true,
-                preserveModulesRoot: 'src/electron',
-              },
-            },
-          },
+    plugins: [
+      react({
+        babel: {
+          plugins: [
+            ["babel-plugin-react-compiler", { target: "19" }],
+          ],
         },
+      }),
+      tailwindcss(),
+    ],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./"),
+        "@app": path.resolve(__dirname, "./src/frontend/App"),
+        "@pages": path.resolve(__dirname, "./src/frontend/App/Pages"),
+        "@hooks": path.resolve(__dirname, "./src/frontend/App/Hooks"),
+        "@lib": path.resolve(__dirname, "./src/frontend/lib"),
+        "@assets": path.resolve(__dirname, "./src/frontend/App/Assets"),
+        "@context": path.resolve(__dirname, "./src/frontend/App/Contexts"),
+        "@types": path.resolve(__dirname, "./src/global-types.d.ts"),
+        "@userComponents": path.resolve(__dirname, "./src/frontend/App/Components"),
+        "@components": path.resolve(__dirname, "./src/frontend/components"),
       },
-      preload: {
-        input: 'src/electron/preLoad.ts',
-        vite: {
-          build: {
-            outDir: 'dist/electron',
-            rollupOptions: {
-              output: {
-                format: 'cjs',
-                entryFileNames: '[name].cjs',
-              },
-            },
-          },
-        },
-      },
-    }),
-    react({
-      babel: {
-        plugins: [
-          ["babel-plugin-react-compiler", { target: "19" }],
-        ],
-      },
-    }),
-    tailwindcss(),
-  ],
-  resolve: {
-    alias: {
-      "@components": path.resolve(__dirname, "./src/frontend/components"),
-      "@lib": path.resolve(__dirname, "./src/frontend/lib"),
-      "@types": path.resolve(__dirname, "./src/global-types.d.ts"),
-      "@/frontend": path.resolve(__dirname, "./src/frontend"),
-      "@assets": path.resolve(__dirname, "./src/frontend/assets"),
-      "@": path.resolve(__dirname, "./"),
     },
-  },
-  base: './',
-  build: {
-    outDir: 'dist/frontend',
-  },
-  server: {
-    port: 5173,
-    strictPort: true,
-  }
+    clearScreen: false,
+    base: './',
+    build: {
+      outDir: 'dist/frontend',
+      target: 'es2022',
+      minify: !process.env.TAURI_ENV_DEBUG ? 'esbuild' : false,
+      sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    },
+    server: {
+      port: 5173,
+      strictPort: true,
+      host: host || false,
+      hmr: host
+        ? {
+            protocol: 'ws',
+            host,
+            port: 1421,
+          }
+        : undefined,
+      watch: {
+        ignored: ['**/src-tauri/**'],
+      },
+    },
   }
 })
