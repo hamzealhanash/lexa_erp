@@ -45,6 +45,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tauriScript: npm run tauri --
+          includeUpdaterJson: false
           tagName: v__VERSION__
           releaseName: 'Lexa ERP v__VERSION__'
           releaseBody: 'See the assets to download this version and install.'
